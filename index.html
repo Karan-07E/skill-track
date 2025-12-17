@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillTrack - Student Skill Management</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-dark: #4338ca;
+            --secondary: #64748b;
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Utilities --- */
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { border: 1px solid var(--border); background: white; color: var(--text-main); }
+        .btn-danger { background: var(--danger); color: white; }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-skill { background: #e0e7ff; color: var(--primary); margin-right: 4px; }
+        .badge-live { 
+            background: #dcfce7; color: var(--success); 
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .dot { height: 8px; width: 8px; background: var(--success); border-radius: 50%; display: inline-block; }
+        
+        /* Pulse Animation */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .animate-pulse { animation: pulse 2s infinite; }
+
+        /* --- Login Screen --- */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #4F46E5 0%, #818cf8 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 12px;
+            width: 350px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .login-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        /* --- Dashboard Layout --- */
+        #app-container {
+            display: none; /* Hidden by default */
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 260px;
+            background: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin-bottom: 2rem; display: flex; align-items: center; gap: 10px; }
+        
+        .nav-item {
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 6px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: #e0e7ff;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-section { display: none; }
+        .page-section.active { display: block; animation: fadeIn 0.3s; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-val { font-size: 2rem; font-weight: 700; color: var(--text-main); }
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* Opening Cards */
+        .opening-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Tables */
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; font-weight: 600; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
+        td { font-size: 0.95rem; }
+        .cert-thumb { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; border: 1px solid var(--border); }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 500px;
+        }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; }
+        .form-input { width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 6px; }
+        
+        /* Tag Input */
+        .tag-container {
+            border: 1px solid var(--border);
+            padding: 5px;
+            border-radius: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .tag-container input { border: none; outline: none; flex: 1; padding: 5px; }
+        .tag { background: #e0e7ff; color: var(--primary); padding: 2px 8px; border-radius: 4px; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+        .tag i { cursor: pointer; }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2 style="margin-bottom: 1rem; color: var(--primary);">SkillTrack Admin</h2>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Please sign in to continue</p>
+            <input type="text" placeholder="Username" class="login-input" value="admin">
+            <input type="password" placeholder="Password" class="login-input" value="admin">
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="login()">Login</button>
+        </div>
+    </div>
+
+    <div id="app-container" style="display: none;">
+        <aside>
+            <div class="logo"><i class="fas fa-layer-group"></i> SkillTrack</div>
+            <nav>
+                <div class="nav-item active" onclick="navigate('dashboard', this)">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </div>
+                <div class="nav-item" onclick="navigate('shortlisted', this)">
+                    <i class="fas fa-check-circle"></i> Shortlisted
+                </div>
+                <div class="nav-item" onclick="navigate('non-shortlisted', this)">
+                    <i class="fas fa-times-circle"></i> Non-Shortlisted
+                </div>
+                <div class="nav-item" onclick="navigate('ai-deemed', this)">
+                    <i class="fas fa-robot"></i> AI Deemed
+                </div>
+                <div class="nav-item" onclick="navigate('records', this)">
+                    <i class="fas fa-users"></i> Records
+                </div>
+            </nav>
+            <div style="margin-top: auto; border-top: 1px solid var(--border); padding-top: 1rem;">
+                <div class="nav-item" style="color: var(--danger);" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </div>
+            </div>
+        </aside>
+
+        <main>
+            <div id="dashboard" class="page-section active">
+                <div class="section-header">
+                    <h2>Dashboard Overview</h2>
+                    <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Add Opening</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-val">12</div>
+                        <div class="stat-label">Active Openings</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val">843</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val">156</div>
+                        <div class="stat-label">Placed This Year</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" style="color: var(--danger);">5</div>
+                        <div class="stat-label">AI Flags Detected</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 1rem;">Live Openings</h3>
+                <div id="openings-list">
+                    </div>
+            </div>
+
+            <div id="shortlisted" class="page-section">
+                <div class="section-header">
+                    <h2>Shortlisted Candidates</h2>
+                    <button class="btn btn-outline" onclick="exportData('shortlisted')"><i class="fas fa-download"></i> Export CSV</button>
+                </div>
+                <div class="table-container">
+                    <table id="shortlisted-table">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Role Matched</th>
+                                <th>Matched Skills</th>
+                                <th>Certificate</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="non-shortlisted" class="page-section">
+                <div class="section-header">
+                    <h2>Non-Shortlisted Candidates</h2>
+                    <button class="btn btn-outline" onclick="exportData('non-shortlisted')"><i class="fas fa-download"></i> Export CSV</button>
+                </div>
+                <div class="table-container">
+                    <table id="rejected-table">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Applied For</th>
+                                <th>Reason Note</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="ai-deemed" class="page-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-shield-alt" style="color: var(--primary);"></i> AI Integrity Analysis</h2>
+                </div>
+                <div class="table-container">
+                    <table id="ai-table">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>USN</th>
+                                <th>Flag Level</th>
+                                <th>AI Suggestion / Fraud Note</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="records" class="page-section">
+                <div class="section-header">
+                    <h2>Master Student Records</h2>
+                    <button class="btn btn-outline" onclick="exportData('records')"><i class="fas fa-download"></i> Export CSV</button>
+                </div>
+                <div class="table-container">
+                    <table id="records-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>USN</th>
+                                <th>DOB</th>
+                                <th>Skills</th>
+                                <th>Certifications</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-opening" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">Create New Job Opening</h3>
+            <div class="form-group">
+                <label class="form-label">Company Name</label>
+                <input type="text" id="inp-company" class="form-input" placeholder="e.g. Google">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Website Link</label>
+                <input type="text" id="inp-website" class="form-input" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Role</label>
+                <input type="text" id="inp-role" class="form-input" placeholder="e.g. Jr. Developer">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Due Date</label>
+                <input type="date" id="inp-date" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Skillset Required (Type & Enter)</label>
+                <div class="tag-container" id="tag-container">
+                    <input type="text" id="inp-skill-type" placeholder="Add skill...">
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.5rem;">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitOpening()">Create Opening</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA MOCKUPS ---
+        let openings = [
+            { id: 1, company: 'TechCorp', website: 'https://techcorp.com', role: 'Frontend Dev', date: '2025-12-30', skills: ['React', 'CSS'] },
+            { id: 2, company: 'InnovateX', website: 'https://innovatex.io', role: 'Data Analyst', date: '2026-01-15', skills: ['Python', 'SQL', 'Tableau'] }
+        ];
+
+        const studentsShortlisted = [
+            { name: 'John Doe', role: 'Frontend Dev', skills: ['React', 'JS', 'CSS'], certLink: '#', img: 'https://via.placeholder.com/40' },
+            { name: 'Alice Smith', role: 'Data Analyst', skills: ['Python', 'SQL'], certLink: '#', img: 'https://via.placeholder.com/40' }
+        ];
+
+        const studentsRejected = [
+            { name: 'Mark Wilson', applied: 'Frontend Dev', reason: 'Missing React Certification', date: '2023-10-20' },
+            { name: 'Sarah Connor', applied: 'Data Analyst', reason: 'CGPA below criteria', date: '2023-10-21' }
+        ];
+
+        const aiFlags = [
+            { name: 'Robert Brown', usn: '1RV23CS001', level: 'High', note: 'Certificate hash mismatch. Possible photoshop manipulation detected on AWS cert.' },
+            { name: 'Emily White', usn: '1RV23CS045', level: 'Medium', note: 'Project link redirects to a 404 error repeatedly.' }
+        ];
+
+        const allRecords = [
+            { name: 'John Doe', usn: '1RV23CS099', dob: '2001-05-12', skills: 'React, JS', certs: 'Meta Frontend' },
+            { name: 'Alice Smith', usn: '1RV23CS102', dob: '2001-08-22', skills: 'Python, SQL', certs: 'Google Data Analytics' },
+            { name: 'Mark Wilson', usn: '1RV23CS105', dob: '2000-11-03', skills: 'HTML, CSS', certs: 'None' },
+            { name: 'Robert Brown', usn: '1RV23CS001', dob: '2001-02-14', skills: 'Java', certs: 'AWS Cloud (Flagged)' }
+        ];
+
+        let tempSkills = [];
+
+        // --- NAVIGATION & LOGIN ---
+        function login() {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+            renderDashboard();
+        }
+
+        function logout() {
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        }
+
+        function navigate(sectionId, element) {
+            // Update Sidebar
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            // Switch Section
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+
+            // Render specific data
+            if(sectionId === 'shortlisted') renderShortlisted();
+            if(sectionId === 'non-shortlisted') renderRejected();
+            if(sectionId === 'ai-deemed') renderAI();
+            if(sectionId === 'records') renderRecords();
+        }
+
+        // --- DASHBOARD LOGIC ---
+        function renderDashboard() {
+            const container = document.getElementById('openings-list');
+            container.innerHTML = '';
+            
+            openings.forEach(op => {
+                const skillsHtml = op.skills.map(s => `<span class="badge badge-skill">${s}</span>`).join('');
+                const html = `
+                    <div class="opening-card">
+                        <div>
+                            <h3 style="color: var(--primary);">${op.company}</h3>
+                            <a href="${op.website}" target="_blank" style="font-size: 0.8rem; color: var(--text-muted);">${op.website}</a>
+                            <div style="margin-top: 8px;">${skillsHtml}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-weight: 600;">${op.role}</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px;">Due: ${op.date}</div>
+                            <span class="badge badge-live animate-pulse"><span class="dot"></span> Live</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        // --- MODAL & FORM LOGIC ---
+        function openModal() {
+            document.getElementById('modal-opening').style.display = 'flex';
+            tempSkills = [];
+            renderTags();
+        }
+        function closeModal() {
+            document.getElementById('modal-opening').style.display = 'none';
+        }
+
+        // Tag Handling
+        const skillInput = document.getElementById('inp-skill-type');
+        skillInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && this.value.trim() !== '') {
+                tempSkills.push(this.value.trim());
+                this.value = '';
+                renderTags();
+            }
+        });
+
+        function renderTags() {
+            const container = document.getElementById('tag-container');
+            // Keep the input, remove old tags
+            const input = container.querySelector('input');
+            container.innerHTML = '';
+            
+            tempSkills.forEach((skill, index) => {
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `${skill} <i class="fas fa-times" onclick="removeTag(${index})"></i>`;
+                container.appendChild(tag);
+            });
+            container.appendChild(input);
+            input.focus();
+        }
+
+        function removeTag(index) {
+            tempSkills.splice(index, 1);
+            renderTags();
+        }
+
+        function submitOpening() {
+            const company = document.getElementById('inp-company').value;
+            const role = document.getElementById('inp-role').value;
+            const website = document.getElementById('inp-website').value;
+            const date = document.getElementById('inp-date').value;
+
+            if(!company || !role) return alert("Please fill details");
+
+            openings.unshift({
+                id: Date.now(),
+                company, role, website, date,
+                skills: [...tempSkills]
+            });
+
+            closeModal();
+            renderDashboard();
+            
+            // Clear inputs
+            document.getElementById('inp-company').value = '';
+            document.getElementById('inp-role').value = '';
+            document.getElementById('inp-website').value = '';
+        }
+
+        // --- TABLE RENDERERS ---
+
+        function renderShortlisted() {
+            const tbody = document.querySelector('#shortlisted-table tbody');
+            tbody.innerHTML = studentsShortlisted.map(s => `
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <img src="${s.img}" class="cert-thumb"> 
+                            <b>${s.name}</b>
+                        </div>
+                    </td>
+                    <td>${s.role}</td>
+                    <td>${s.skills.map(sk => `<span class="badge badge-skill">${sk}</span>`).join('')}</td>
+                    <td><a href="${s.certLink}" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.8rem;">View</a></td>
+                    <td><span class="badge badge-live" style="background:#d1fae5; color:#065f46;">Shortlisted</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderRejected() {
+            const tbody = document.querySelector('#rejected-table tbody');
+            tbody.innerHTML = studentsRejected.map(s => `
+                <tr>
+                    <td><b>${s.name}</b></td>
+                    <td>${s.applied}</td>
+                    <td style="color: var(--danger);"><i class="fas fa-exclamation-circle"></i> ${s.reason}</td>
+                    <td>${s.date}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAI() {
+            const tbody = document.querySelector('#ai-table tbody');
+            tbody.innerHTML = aiFlags.map(s => `
+                <tr>
+                    <td><b>${s.name}</b></td>
+                    <td>${s.usn}</td>
+                    <td><span class="badge" style="background:${s.level === 'High' ? '#fee2e2' : '#ffedd5'}; color:${s.level === 'High' ? '#b91c1c' : '#c2410c'};">${s.level} Risk</span></td>
+                    <td>${s.note}</td>
+                    <td><button class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;">Investigate</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderRecords() {
+            const tbody = document.querySelector('#records-table tbody');
+            tbody.innerHTML = allRecords.map(s => `
+                <tr>
+                    <td><b>${s.name}</b></td>
+                    <td>${s.usn}</td>
+                    <td>${s.dob}</td>
+                    <td>${s.skills}</td>
+                    <td><a href="#">${s.certs}</a></td>
+                </tr>
+            `).join('');
+        }
+
+        // --- EXPORT FUNCTIONALITY ---
+        function exportData(type) {
+            let data = [];
+            if(type === 'shortlisted') data = studentsShortlisted;
+            if(type === 'non-shortlisted') data = studentsRejected;
+            if(type === 'records') data = allRecords;
+
+            // Simple CSV conversion
+            if(data.length === 0) return alert("No data to export");
+            
+            const headers = Object.keys(data[0]);
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + headers.join(",") + "\n" 
+                + data.map(e => headers.map(h => e[h]).join(",")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${type}_data.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialize
+        renderDashboard();
+    </script>
+</body>
+</html>
